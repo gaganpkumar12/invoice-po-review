@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<section class="intro"><div><p class="eyebrow">AP operations</p><h1>Invoice inbox</h1><p>Review invoices against purchase orders and received quantities.</p></div>
+<form class="upload" method="post" action="/documents" enctype="multipart/form-data"><label>Invoice PDF<input type="file" name="pdf" required accept="application/pdf"></label><button>Upload invoice</button></form></section>
+<div class="panel"><div class="panelhead"><h2>Documents</h2><span>{{ rows|length }} displayed</span></div>
+{% if rows %}<div class="scroll"><table><thead><tr><th>Invoice</th><th>Supplier</th><th>Status</th><th>Findings</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="/documents/{{r.id}}">{{ r.number or r.filename }}</a><small>{{r.filename}}</small></td><td>{{r.supplier or '—'}}</td>
+<td><span class="chip {{r.state|lower}}">{{r.state|title}}</span></td><td>{{r.flags if r.flags is not none else '—'}}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">Upload a PDF to start a review.</p>{% endif %}</div>{% endblock %}
