@@ -8,6 +8,7 @@ import subprocess
 
 import pypdfium2 as pdfium
 from pydantic import BaseModel, Field
+from .labels import EXAMPLES, MODEL
 
 
 class Evidence(BaseModel):
@@ -15,6 +16,7 @@ class Evidence(BaseModel):
     box: tuple[float, float, float, float]
     quote: str
     confidence: float = Field(ge=0, le=100)
+    role_score: float | None = Field(default=None,ge=0,le=1)
 
 
 class Fact(BaseModel):
@@ -74,13 +76,7 @@ def ocr(image, page):
                        confidence=min(max(0,float(w["conf"])) for w in words))
 
 
-LABELS = {
-    "supplier": r"(?:supplier|vendor|billed by)",
-    "number": r"(?:invoice (?:number|no\.?|id)|bill no\.?)",
-    "po": r"(?:purchase order|order ref|po(?: no\.?)?)",
-    "currency": r"(?:currency|currency code)",
-    "total_cents": r"(?:grand total|amount due|invoice total|total due)",
-}
+LABELS = tuple(EXAMPLES)
 MONEY = r"\d{1,9}(?:\.\d{2})?"
 ROW = re.compile(rf"(?:Item\s+)?([A-Z][A-Z0-9-]*\d[A-Z0-9-]*)\s+(\d{{1,6}})\s+({MONEY})",re.I)
 
@@ -96,11 +92,11 @@ def read_fields(pages):
         inside_table = False
         for evidence in page:
             text = evidence.quote.strip()
-            for name, label in LABELS.items():
-                match = re.fullmatch(label + r"\s*[:#]\s*(.*)",text,re.I)
-                if not match:
-                    continue
-                value = match[1].strip()
+            pair = re.fullmatch(r"([^:#]{1,60})\s*[:#]\s*(.*)",text)
+            name, score = MODEL.predict(pair[1]) if pair else (None, 0)
+            if name:
+                value = pair[2].strip()
+                evidence = evidence.model_copy(update={"role_score":score})
                 if name == "total_cents":
                     value = str(cents(value)) if re.fullmatch(MONEY,value) else None
                 elif name == "currency":
@@ -113,7 +109,6 @@ def read_fields(pages):
                 fact.value = value
                 fact.evidence.append(evidence)
                 inside_table = False
-                break
             else:
                 if re.fullmatch(r"SKU\s+(?:Qty|Units)\s+Unit (?:price|cost)",text,re.I):
                     inside_table = True

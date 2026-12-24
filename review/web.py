@@ -118,7 +118,7 @@ def preview(doc_id,page):
         abort(404)
     doc = pdfium.PdfDocument(bytes(row["pdf"]))
     try:
-        img = render(doc,page).convert("RGB")
+        img = render(doc,page-1).convert("RGB")
     finally:
         doc.close()
     overlay = ImageDraw.Draw(img,"RGBA")

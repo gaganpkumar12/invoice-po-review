@@ -11,7 +11,7 @@ def match_invoice(db, doc_id, inv):
         fact = getattr(inv,name)
         if fact.value is None:
             flag("MISSING_FIELD", "Read " + name.replace("_"," ") + " from the original invoice.", fact.evidence)
-        elif any(e.confidence < 55 for e in fact.evidence):
+        elif any(e.confidence < 55 or (e.role_score is not None and e.role_score < .78) for e in fact.evidence):
             flag("LOW_CONFIDENCE","Confirm " + name.replace("_"," ") + " against the scan.",fact.evidence)
     for e in inv.unparsed:
         flag("UNREADABLE_LINE","Inspect the unrecognized line.",[e])
