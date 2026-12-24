@@ -1,0 +1,119 @@
+[
+  {
+    "id": "01-clean",
+    "number": "INV-7001",
+    "po": "PO-4507",
+    "total": "40.00",
+    "items": [
+      [
+        "BOLT42",
+        4,
+        "10.00"
+      ]
+    ],
+    "layout": 0
+  },
+  {
+    "id": "02-duplicate",
+    "number": "INV-7001",
+    "po": "PO-4507",
+    "total": "40.00",
+    "items": [
+      [
+        "BOLT42",
+        4,
+        "10.00"
+      ]
+    ],
+    "layout": 1
+  },
+  {
+    "id": "03-partial",
+    "number": "INV-7003",
+    "po": "PO-4510",
+    "total": "80.00",
+    "items": [
+      [
+        "BOLT42",
+        8,
+        "10.00"
+      ]
+    ],
+    "layout": 0
+  },
+  {
+    "id": "04-obscured",
+    "number": "INV-7004",
+    "po": "PO-4507",
+    "total": null,
+    "items": [
+      [
+        "BOLT42",
+        2,
+        "10.00"
+      ]
+    ],
+    "layout": 1
+  },
+  {
+    "id": "05-overcharge",
+    "number": "INV-7005",
+    "po": "PO-4507",
+    "total": "60.00",
+    "items": [
+      [
+        "BOLT42",
+        4,
+        "15.00"
+      ]
+    ],
+    "layout": 0
+  },
+  {
+    "id": "06-bad-sum",
+    "number": "INV-7006",
+    "po": "PO-4507",
+    "total": "45.00",
+    "items": [
+      [
+        "BOLT42",
+        4,
+        "10.00"
+      ]
+    ],
+    "layout": 1
+  },
+  {
+    "id": "07-split-pages",
+    "number": "INV-7007",
+    "po": "PO-4507",
+    "total": "45.00",
+    "items": [
+      [
+        "BOLT42",
+        4,
+        "10.00"
+      ],
+      [
+        "NUT24",
+        2,
+        "2.50"
+      ]
+    ],
+    "layout": 2
+  },
+  {
+    "id": "08-extra-units",
+    "number": "INV-7008",
+    "po": "PO-4507",
+    "total": "120.00",
+    "items": [
+      [
+        "BOLT42",
+        12,
+        "10.00"
+      ]
+    ],
+    "layout": 1
+  }
+]

@@ -26,7 +26,7 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    ports: ["127.0.0.1:8083:8000"]
+    ports: ["127.0.0.1:${REVIEW_PORT:-8083}:8000"]
   worker:
     <<: *app
     depends_on:

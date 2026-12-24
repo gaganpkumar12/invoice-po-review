@@ -1,0 +1,164 @@
+[
+  {
+    "file": "01-clean.pdf",
+    "fields": {
+      "supplier": "Atlas Supply",
+      "number": "INV-7001",
+      "po": "PO-4507",
+      "currency": "USD",
+      "total_cents": "4000",
+      "lines": [
+        {
+          "sku": "BOLT42",
+          "quantity": 4,
+          "unit_cents": 1000
+        }
+      ]
+    },
+    "findings": []
+  },
+  {
+    "file": "02-duplicate.pdf",
+    "fields": {
+      "supplier": "Atlas Supply",
+      "number": "INV-7001",
+      "po": "PO-4507",
+      "currency": "USD",
+      "total_cents": "4000",
+      "lines": [
+        {
+          "sku": "BOLT42",
+          "quantity": 4,
+          "unit_cents": 1000
+        }
+      ]
+    },
+    "findings": [
+      "DUPLICATE"
+    ]
+  },
+  {
+    "file": "03-partial.pdf",
+    "fields": {
+      "supplier": "Atlas Supply",
+      "number": "INV-7003",
+      "po": "PO-4510",
+      "currency": "USD",
+      "total_cents": "8000",
+      "lines": [
+        {
+          "sku": "BOLT42",
+          "quantity": 8,
+          "unit_cents": 1000
+        }
+      ]
+    },
+    "findings": [
+      "RECEIPT_QUANTITY"
+    ]
+  },
+  {
+    "file": "04-obscured.pdf",
+    "fields": {
+      "supplier": "Atlas Supply",
+      "number": "INV-7004",
+      "po": "PO-4507",
+      "currency": "USD",
+      "total_cents": null,
+      "lines": [
+        {
+          "sku": "BOLT42",
+          "quantity": 2,
+          "unit_cents": 1000
+        }
+      ]
+    },
+    "findings": [
+      "MISSING_FIELD"
+    ]
+  },
+  {
+    "file": "05-overcharge.pdf",
+    "fields": {
+      "supplier": "Atlas Supply",
+      "number": "INV-7005",
+      "po": "PO-4507",
+      "currency": "USD",
+      "total_cents": "6000",
+      "lines": [
+        {
+          "sku": "BOLT42",
+          "quantity": 4,
+          "unit_cents": 1500
+        }
+      ]
+    },
+    "findings": [
+      "PRICE"
+    ]
+  },
+  {
+    "file": "06-bad-sum.pdf",
+    "fields": {
+      "supplier": "Atlas Supply",
+      "number": "INV-7006",
+      "po": "PO-4507",
+      "currency": "USD",
+      "total_cents": "4500",
+      "lines": [
+        {
+          "sku": "BOLT42",
+          "quantity": 4,
+          "unit_cents": 1000
+        }
+      ]
+    },
+    "findings": [
+      "TOTAL"
+    ]
+  },
+  {
+    "file": "07-split-pages.pdf",
+    "fields": {
+      "supplier": "Atlas Supply",
+      "number": "INV-7007",
+      "po": "PO-4507",
+      "currency": "USD",
+      "total_cents": "4500",
+      "lines": [
+        {
+          "sku": "BOLT42",
+          "quantity": 4,
+          "unit_cents": 1000
+        },
+        {
+          "sku": "NUT24",
+          "quantity": 2,
+          "unit_cents": 250
+        }
+      ]
+    },
+    "findings": []
+  },
+  {
+    "file": "08-extra-units.pdf",
+    "fields": {
+      "supplier": "Atlas Supply",
+      "number": "INV-7008",
+      "po": "PO-4507",
+      "currency": "USD",
+      "total_cents": "12000",
+      "lines": [
+        {
+          "sku": "BOLT42",
+          "quantity": 12,
+          "unit_cents": 1000
+        }
+      ]
+    },
+    "findings": [
+      "ORDER_QUANTITY",
+      "RECEIPT_QUANTITY"
+    ]
+  }
+]

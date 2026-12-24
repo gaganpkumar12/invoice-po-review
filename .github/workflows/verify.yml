@@ -1,0 +1,12 @@
+name: Verify
+on: [push, pull_request]
+jobs:
+  invoices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - run: docker compose exec -T web python -m unittest discover -s tests
+      - run: docker compose exec -T web python demo/evaluate.py --check
+      - if: failure()
+        run: docker compose logs --tail=100
