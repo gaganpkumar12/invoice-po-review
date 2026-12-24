@@ -1,0 +1,37 @@
+x-app: &app
+  build: .
+  environment:
+    DATABASE_URL: postgresql://demo:demo@db:5432/invoices
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: invoices
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U demo -d invoices"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes: [invoice_data:/var/lib/postgresql/data]
+  init:
+    <<: *app
+    command: ["python","-m","review.db"]
+  web:
+    <<: *app
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:8083:8000"]
+  worker:
+    <<: *app
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    command: ["python","-m","review.worker"]
+volumes:
+  invoice_data: {}
