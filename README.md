@@ -30,6 +30,10 @@ The reference corpus includes a repeated supplier/invoice number, a partial deli
 
 The reference run detected all 7 labeled findings, produced 0 additional findings, and routed 6 of 8 invoices to review. A correct abstention on the obscured total counts as a match to its null label. Line-item accuracy requires an exact match on every line in the document. Findings are counted per document and rule code. These figures describe this small English-language synthetic corpus.
 
+The full machine-readable result is in [reference-report.json](demo/reference-report.json).
+
+![Invoice reviewer showing eight units billed against three received, with the source row highlighted](docs/partial-delivery.png)
+
 ### Extraction and reconciliation
 
 1. PostgreSQL stores the original PDF and a durable queue entry. Workers claim jobs with `SKIP LOCKED`, release the transaction during inference and fence the final write by attempt number. A six-minute lease recovers abandoned jobs. Extraction errors are retried with delay and become visible as failed cases after three failed attempts.

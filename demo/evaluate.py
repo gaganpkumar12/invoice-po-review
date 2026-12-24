@@ -77,5 +77,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     report = evaluate()
     print(json.dumps(report,indent=2))
-    if args.check and (report["missed_mismatches"] or any(m["correct"]!=m["total"] for m in report["field_accuracy"].values())):
+    if args.check and report != json.loads((HERE/"reference-report.json").read_text()):
         raise SystemExit(1)
