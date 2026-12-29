@@ -54,3 +54,13 @@ The full machine-readable result is in [reference-report.json](demo/reference-re
 The examples in `demo/evaluate.py` use the same API as the demo. Run `docker compose exec web python -m unittest discover -s tests` for model and ambiguity tests. The PDF generator, human-readable source data and evaluation labels live under `demo/`; individual PDFs are ready to upload.
 
 The demo uses one trusted local operator environment, two-decimal currencies, English headers, whole units and simple merchandise lines. Taxes, discounts, multi-invoice receipt allocation and heterogeneous supplier forms require additional modeling and labeled evaluation. The app stores review decisions and does not initiate payments.
+
+### Stale approval drill
+
+Each review records an order revision and each relevant receipt quantity and revision. A missing dependency is stored explicitly. A transaction locks the invoice and then the order key, including when the order is missing. The order and receipt API writers use the same key. Direct database edits bypass this application protocol.
+
+If the order or a relevant receipt changes, the decision refreshes the findings, increments the review version and returns HTTP 409 with the draft and updated evidence. An older tab stays invalid. Identical writes and changes to unrelated receipt lines leave the review valid. A new decision still requires an operator. Each document accepts at most one final decision.
+
+Run `docker compose exec -T web python -m demo.stale_review` immediately after evaluating a **fresh disposable** demo database. It changes BOLT42 from ten received units to zero, tests two stale submissions and a quantity that changes back, then races two fresh reviewers. This drill ends by rejecting the fixture invoice. [Local test results](demo/decision-proof.txt) use Flask test clients and PostgreSQL.
+
+For the browser regression, use Node with Playwright 1.61.1 and its Chromium browser available. Run `node demo/browser_review.cjs` after the baseline evaluation and **before** the stale-review drill on the same disposable demo. Set `REVIEW_URL` for a different loopback port. Two independent browser contexts submit the old form. The test checks the HTTP responses, saved drafts, source link and absence of a final decision. It resets the receipt through the API and refreshes the review. The database drill also starts a review before its PO exists and races a first receipt insert against a pending decision.

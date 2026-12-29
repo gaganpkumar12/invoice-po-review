@@ -16,3 +16,8 @@ create table if not exists invoice_identity (
  supplier text not null, number text not null, first_document uuid not null references document,
  primary key(supplier,number)
 );
+
+alter table purchase_order add column if not exists revision bigint not null default 1;
+alter table receipt add column if not exists revision bigint not null default 1;
+alter table document add column if not exists review_version bigint not null default 1;
+alter table document add column if not exists review_basis jsonb;

@@ -1,5 +1,15 @@
 {% extends "base.html" %}{% block title %}{{doc.filename}} · Ledgerdesk{% endblock %}{% block content %}
 <a href="/" class="back">← Invoice inbox</a><section class="intro"><div><h1>{{doc.extracted.number.value if doc.extracted and doc.extracted.number.value else doc.filename}}</h1><p>{{doc.filename}} · <span class="chip {{doc.state|lower}}">{{doc.state|title}}</span></p></div></section>
+{% if stale %}
+<section role="alert" class="panel pad"><h2>Decision paused</h2>
+<p>This review is out of date. Your decision was not saved. Check the current findings before deciding.</p>
+{% if previous and doc.review_basis %}
+{% if previous.order_revision != doc.review_basis.order_revision %}<p>Purchase order changed. Check the supplier, quantities and prices.</p>{% endif %}
+{% for sku, current in doc.review_basis.receipts.items() %}
+{% set old = previous.receipts.get(sku) %}
+{% if old != current %}<p>{{sku}} received · {{old.units if old else 'missing'}} → {{current.units if current else 'missing'}} units</p>{% endif %}
+{% endfor %}{% endif %}</section>
+{% endif %}
 {% if doc.extracted %}<div class="columns"><div class="left"><section class="panel pad"><h2>Review findings</h2>
 {% for f in doc.findings %}<div class="finding"><strong>{{f.code|replace('_',' ')|title}}</strong><p>{{f.message}}</p>
 {% for e in f.evidence %}<a href="#page-{{e.page}}">Page {{e.page}} · {{e.quote}}</a>{% endfor %}</div>
@@ -8,7 +18,8 @@
 <dt>{{label}}</dt><dd>{{doc.extracted[key].value or 'Unreadable'}} {% for e in doc.extracted[key].evidence %}<a href="#page-{{e.page}}" title="{{e.quote}}">p. {{e.page}}</a>{% endfor %}</dd>{% endfor %}</dl>
 {% for l in doc.extracted.lines %}<p>{{l.sku}} · {{l.quantity}} × {{'%.2f'|format(l.unit_cents / 100)}} <a href="#page-{{l.evidence.page}}">p. {{l.evidence.page}}</a></p>{% endfor %}</section>
 {% if doc.state in ['REVIEW','MATCHED'] %}<form method="post" action="/documents/{{doc.id}}/decision" class="panel pad"><h2>Record decision</h2>
-<label>Reviewer<input name="reviewer" required maxlength="160"></label><label>Decision reason<textarea name="note" required maxlength="2000"></textarea></label>
+<input type="hidden" name="review_version" value="{{doc.review_version}}">
+<label>Reviewer<input name="reviewer" value="{{who}}" required maxlength="160"></label><label>Decision reason<textarea name="note" required maxlength="2000">{{draft}}</textarea></label>
 <div class="buttons"><button name="decision" value="approve">Approve</button><button class="outline" name="decision" value="reject">Reject</button></div></form>
 {% else %}<div class="panel pad"><h2>Decision</h2><p>{{doc.reviewer}} · {{doc.decision_note}}</p></div>{% endif %}</div>
 <section class="panel preview"><h2>Source evidence</h2>{% for page in range(1,doc.extracted.pages+1) %}<figure id="page-{{page}}"><figcaption>Page {{page}} of {{doc.extracted.pages}}</figcaption><img alt="Invoice page {{page}} with finding locations highlighted" src="/documents/{{doc.id}}/page/{{page}}.png"></figure>{% endfor %}</section></div>

@@ -57,3 +57,20 @@ def match_invoice(db, doc_id, inv):
         if qty > received.get(sku,0):
             flag("RECEIPT_QUANTITY",f"{qty} units invoiced against {received.get(sku,0)} received.",evidence)
     return findings
+
+
+def lock_order(db, po):
+    # Lock the key even if no order or receipt exists yet. All API writers participate.
+    if po is not None:
+        db.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", (po,))
+
+
+def review_basis(db, inv):
+    po = inv.po.value
+    lock_order(db, po)
+    order = db.execute("select revision from purchase_order where id=%s", (po,)).fetchone()
+    receipts = {line.sku: None for line in inv.lines}
+    for row in db.execute("select sku,units,revision from receipt where po=%s", (po,)):
+        if row["sku"] in receipts:
+            receipts[row["sku"]] = dict(units=row["units"], revision=row["revision"])
+    return dict(order_revision=order["revision"] if order else None, receipts=receipts)

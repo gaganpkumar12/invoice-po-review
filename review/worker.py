@@ -3,7 +3,7 @@ import time
 from psycopg.types.json import Jsonb
 from .db import connect
 from .extract import extract
-from .rules import match_invoice
+from .rules import match_invoice, review_basis
 
 LOG = logging.getLogger(__name__)
 
@@ -29,9 +29,10 @@ def process_one():
             claim = db.execute("select id from document where id=%s and attempts=%s and state='PROCESSING' for update",
                                (row["id"],row["attempts"])).fetchone()
             if claim:
+                basis = review_basis(db, inv)
                 findings = match_invoice(db,row["id"],inv)
-                db.execute("update document set state=%s,extracted=%s,findings=%s,failure=null where id=%s",
-                           ("REVIEW" if findings else "MATCHED",Jsonb(inv.model_dump()),Jsonb(findings),row["id"]))
+                db.execute("update document set state=%s,extracted=%s,findings=%s,review_basis=%s,failure=null where id=%s",
+                           ("REVIEW" if findings else "MATCHED",Jsonb(inv.model_dump()),Jsonb(findings),Jsonb(basis),row["id"]))
     except Exception as error:
         LOG.exception("Extraction failed for %s",row["id"])
         failed = row["attempts"] >= 3

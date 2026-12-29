@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field, ValidationError
 import pypdfium2 as pdfium
 
 from .db import connect
-from .extract import render
+from .extract import render, Invoice
+from .rules import lock_order, match_invoice, review_basis
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
@@ -38,9 +39,13 @@ def invalid(error):
 def order(po):
     payload = Order.model_validate(request.get_json())
     with connect() as db:
+        lock_order(db, po)
         db.execute("""
-            insert into purchase_order values(%s,%s,%s,%s) on conflict(id) do update set
-            supplier=excluded.supplier,currency=excluded.currency,lines=excluded.lines
+            insert into purchase_order(id,supplier,currency,lines) values(%s,%s,%s,%s) on conflict(id) do update set
+            supplier=excluded.supplier,currency=excluded.currency,lines=excluded.lines,
+            revision=purchase_order.revision+1
+            where (purchase_order.supplier,purchase_order.currency,purchase_order.lines)
+                  is distinct from (excluded.supplier,excluded.currency,excluded.lines)
             """,(po,payload.supplier,payload.currency,Jsonb(payload.model_dump()["lines"])))
     return {"id":po}
 
@@ -49,10 +54,15 @@ def order(po):
 def receipt(po,sku):
     units = Receipt.model_validate(request.get_json()).units
     with connect() as db:
+        lock_order(db, po)
         row = db.execute("select lines from purchase_order where id=%s",(po,)).fetchone()
         if row is None or sku not in row["lines"]:
             abort(404)
-        db.execute("insert into receipt values(%s,%s,%s) on conflict(po,sku) do update set units=excluded.units",(po,sku,units))
+        db.execute("""
+            insert into receipt(po,sku,units) values(%s,%s,%s) on conflict(po,sku)
+            do update set units=excluded.units,revision=receipt.revision+1
+            where receipt.units is distinct from excluded.units
+            """,(po,sku,units))
     return {"sku":sku,"received":units}
 
 
@@ -83,7 +93,7 @@ def upload():
 def document(doc_id):
     with connect() as db:
         row = db.execute("""
-            select id,filename,state,attempts,created_at,extracted,findings,failure,decision_note,reviewer
+            select id,filename,state,attempts,created_at,extracted,findings,failure,decision_note,reviewer,review_version,review_basis
             from document where id=%s
             """,(doc_id,)).fetchone()
     return row or abort(404)
@@ -143,10 +153,26 @@ def decide(doc_id):
     if not state or not 1<=len(who)<=160 or not 1<=len(note)<=2000:
         abort(400,"Decision, reviewer and reason required")
     with connect() as db:
-        changed = db.execute("""
-            update document set state=%s,reviewer=%s,decision_note=%s,decided_at=now()
-            where id=%s and state in ('REVIEW','MATCHED') returning id
-            """,(state,who,note,doc_id)).fetchone()
-        if not changed:
+        row = db.execute("""
+            select id,extracted,review_version,review_basis from document
+            where id=%s and state in ('REVIEW','MATCHED') for update
+            """, (doc_id,)).fetchone()
+        if not row:
             abort(409,"Document is unavailable for decision")
-    return redirect(url_for("detail",doc_id=doc_id))
+        inv = Invoice.model_validate(row["extracted"])
+        basis = review_basis(db, inv)
+        previous = row["review_basis"]
+        if previous != basis:
+            findings = match_invoice(db, doc_id, inv)
+            db.execute("""
+                update document set state=%s,findings=%s,review_basis=%s,review_version=review_version+1
+                where id=%s
+                """, ("REVIEW" if findings else "MATCHED", Jsonb(findings), Jsonb(basis), doc_id))
+        elif request.form.get("review_version", type=int) == row["review_version"]:
+            db.execute("""
+                update document set state=%s,reviewer=%s,decision_note=%s,decided_at=now() where id=%s
+                """, (state, who, note, doc_id))
+            return redirect(url_for("detail",doc_id=doc_id))
+    # Commit the refresh even when rejecting the submitted decision.
+    return render_template("detail.html", doc=document(doc_id), stale=True,
+                           previous=previous, draft=note, who=who), 409
